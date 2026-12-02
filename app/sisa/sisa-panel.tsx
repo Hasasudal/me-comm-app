@@ -198,7 +198,7 @@ export default function SisaPanel({ id }: { id?: string }) {
               className="sisa-frame"
               title={item.title}
               src={raw}
-              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+              sandbox="allow-scripts allow-popups"
               referrerPolicy="no-referrer"
             />
           </article>

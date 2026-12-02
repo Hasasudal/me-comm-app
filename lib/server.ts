@@ -155,7 +155,7 @@ export const createSchema = z
     if (privateCategories.includes(post.category)) return { ...post, password: undefined };
     const password = passwordField.safeParse(post.password ?? '');
     if (!password.success) {
-      ctx.addIssue({ code: 'custom', message: password.error.issues[0].message, path: ['password'] });
+      ctx.addIssue({ code: 'custom', message: zodMessage(password.error.issues[0]), path: ['password'] });
       return z.NEVER;
     }
     return { ...post, password: password.data };

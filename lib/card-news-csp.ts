@@ -3,7 +3,7 @@
 // or call our API as the viewer, even when opened directly. It may load https images, fonts, styles and scripts,
 // since card news usually pulls fonts from a CDN; it cannot fetch, submit forms or navigate the top page.
 export const cardNewsCsp = [
-  'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox',
+  'sandbox allow-scripts allow-popups',
   "default-src 'none'",
   'img-src https: data: blob:',
   'media-src https: data: blob:',
