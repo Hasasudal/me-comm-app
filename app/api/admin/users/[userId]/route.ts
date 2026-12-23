@@ -26,9 +26,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
       throw new HttpError(400, '가입 승인 후에 직책을 바꿀 수 있어요.');
     const losesAdmin =
       target.role === 'admin' && (change.status === 'suspended' || (change.role && change.role !== 'admin'));
-    // Checked inside each statement, so two admins demoting each other at once cannot leave none.
-    const guard = losesAdmin ? "(SELECT COUNT(*) FROM users WHERE role='admin' AND status='active' AND id<>?)>=1" : '1';
-    const guardArgs = losesAdmin ? [userId] : [];
+    // Checked inside each statement: the member must still be as read above, so another admin's simultaneous
+    // suspension or demotion is never written over, and two admins demoting each other cannot leave none.
+    const guard =
+      'EXISTS (SELECT 1 FROM users WHERE id=? AND status=? AND role=?)' +
+      (losesAdmin ? " AND (SELECT COUNT(*) FROM users WHERE role='admin' AND status='active' AND id<>?)>=1" : '');
+    const guardArgs = [userId, target.status, target.role, ...(losesAdmin ? [userId] : [])];
     const status = change.status || target.status;
     const role = change.role || target.role;
     const now = Date.now();
@@ -60,11 +63,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
           ),
       );
     const results = await db().batch([
-      db()
-        .prepare(
-          `UPDATE users SET status=?,role=?,suspended_at=CASE WHEN ?=status THEN suspended_at WHEN ?='suspended' THEN ? ELSE NULL END,updated_at=? WHERE id=? AND ${guard}`,
-        )
-        .bind(status, role, status, status, now, now, userId, ...guardArgs),
       ...audit,
       ...(change.status === 'suspended'
         ? [
@@ -83,11 +81,25 @@ export async function PATCH(request: Request, context: { params: Promise<{ userI
               .bind(userId, ...guardArgs),
           ]
         : []),
+      // Last, because the guard above compares against the values this replaces.
+      db()
+        .prepare(
+          `UPDATE users SET status=?,role=?,suspended_at=CASE WHEN ?=status THEN suspended_at WHEN ?='suspended' THEN ? ELSE NULL END,updated_at=? WHERE id=? AND ${guard}`,
+        )
+        .bind(status, role, status, status, now, now, userId, ...guardArgs),
     ]);
-    if (!results[0].meta.changes)
-      throw losesAdmin
-        ? new HttpError(409, '마지막 관리자의 직책은 바꾸거나 정지할 수 없어요.')
-        : new HttpError(404, '회원을 찾을 수 없어요.');
+    if (!results[results.length - 1].meta.changes) {
+      const unchanged = await db()
+        .prepare('SELECT 1 FROM users WHERE id=? AND status=? AND role=?')
+        .bind(userId, target.status, target.role)
+        .first();
+      throw new HttpError(
+        409,
+        losesAdmin && unchanged
+          ? '마지막 관리자의 직책은 바꾸거나 정지할 수 없어요.'
+          : '다른 관리자가 먼저 이 회원 정보를 바꿨어요. 목록을 새로고침해주세요.',
+      );
+    }
     return json({ ok: true, status, role });
   });
 }

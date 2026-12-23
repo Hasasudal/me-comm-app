@@ -48,6 +48,8 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     if (!comment) throw new HttpError(404, '댓글을 찾을 수 없어요. 이미 삭제됐을 수 있어요.');
     if (comment.author_id !== member.userId && !isAdmin(member))
       throw new HttpError(403, '내가 쓴 댓글만 삭제할 수 있어요.');
+    // Same rule as editing: staff who no longer handle a desk cannot touch its private threads.
+    await visiblePost(comment.post_id, member);
     const remove = db().prepare('DELETE FROM comments WHERE id=?').bind(id);
     if (!deskCategories.includes(comment.category)) {
       await remove.run();

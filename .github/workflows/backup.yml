@@ -26,7 +26,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           name="micom-$(TZ=Asia/Seoul date +%Y%m%d-%H%M).sql"
-          npx wrangler d1 export micom-lounge --remote --output="$RUNNER_TEMP/$name"
+          # wrangler prints a signed URL (valid for an hour) to the whole dump, and logs of a public repo are public:
+          # keep its output out of the log, and show it with URLs removed only when the export fails.
+          npx wrangler d1 export micom-lounge --remote --output="$RUNNER_TEMP/$name" > "$RUNNER_TEMP/export.log" 2>&1 || {
+            sed -E 's#https?://[^[:space:]]+#<url>#g' "$RUNNER_TEMP/export.log"
+            exit 1
+          }
           test -s "$RUNNER_TEMP/$name"
           npx wrangler r2 object put "micom-backups/$name" --file="$RUNNER_TEMP/$name" --content-type=application/sql --remote
           rm "$RUNNER_TEMP/$name"

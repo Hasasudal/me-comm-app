@@ -34,12 +34,13 @@ export function firebaseAuth() {
 
 // Only same-site paths. Browsers read "\" as "/" and drop tab/CR/LF, so "/\host" and "/\t/host" would leave the site:
 // refuse control characters and backslashes outright, then let URL parsing decide whether the origin stays ours.
+// Parsing also folds dot segments, so "/.//host" comes out as "//host": the resulting path is checked again.
 export function safeReturnTo(value: string | null) {
   if (!value?.startsWith('/') || /[\u0000-\u001F\u007F\\]/.test(value)) return '/';
   const origin = typeof location === 'undefined' ? 'https://return-to.invalid' : location.origin;
   try {
     const url = new URL(value, origin);
-    return url.origin === origin ? url.pathname + url.search + url.hash : '/';
+    return url.origin === origin && !url.pathname.startsWith('//') ? url.pathname + url.search + url.hash : '/';
   } catch {
     return '/';
   }

@@ -4,7 +4,6 @@ import {
   createSchema,
   db,
   deskCategories,
-  escapeLike,
   handle,
   HttpError,
   input,
@@ -53,12 +52,13 @@ export async function GET(request: Request) {
     }
     const q = (url.searchParams.get('q') || '').trim().slice(0, 100);
     if (q) {
-      // LIKE over every body is the costliest query here, so searches get their own cap.
+      // Scanning every body is the costliest query here, so searches get their own cap.
       await limit(request, 'search', 60, member.userId);
       where.push(
-        "(title LIKE ? ESCAPE '\\' OR prefix LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\' OR author_name LIKE ? ESCAPE '\\')",
+        // instr, not LIKE: D1 rejects LIKE patterns over 50 bytes (17 Korean characters).
+        '(instr(lower(title),lower(?)) OR instr(lower(prefix),lower(?)) OR instr(lower(content),lower(?)) OR instr(lower(author_name),lower(?)))',
       );
-      binds.push(...Array(4).fill(`%${escapeLike(q)}%`));
+      binds.push(...Array<string>(4).fill(q));
     }
     // "Waiting only" (oldest unanswered first) is for the staff who manage that desk; everyone else ignores it.
     const waiting =

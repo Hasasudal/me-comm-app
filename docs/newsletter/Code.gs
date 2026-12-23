@@ -39,8 +39,8 @@ function doPost(e) {
     if (!Array.isArray(list) || list.length === 0 || list.length > MAX_MESSAGES) {
       return json({ ok: false, error: 'bad_request' });
     }
-    // 받는 사람 도메인 제한 (스크립트 속성 ALLOWED_DOMAINS, 예: ks.ac.kr). 비어 있으면 제한 없음.
-    var allowed = (PropertiesService.getScriptProperties().getProperty('ALLOWED_DOMAINS') || '')
+    // 받는 사람 도메인 제한 (스크립트 속성 ALLOWED_DOMAINS, 예: ks.ac.kr). 비어 있으면 ks.ac.kr만 허용.
+    var allowed = (PropertiesService.getScriptProperties().getProperty('ALLOWED_DOMAINS') || 'ks.ac.kr')
       .split(',').map(function (d) { return d.trim().toLowerCase(); }).filter(String);
     var results = [];
     var outOfQuota = false;

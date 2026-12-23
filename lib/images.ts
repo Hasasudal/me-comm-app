@@ -103,16 +103,13 @@ export async function sweepUnattached(ownerId?: string, age = 0) {
 
 // Deletes the photos of the given posts, both rows and stored files.
 export async function deletePostImages(postIds: string[]) {
-  if (!postIds.length) return;
-  const marks = postIds.map(() => '?').join(',');
-  const rows = await db()
-    .prepare(`SELECT key FROM images WHERE post_id IN (${marks})`)
-    .bind(...postIds)
-    .all<{ key: string }>();
-  if (!rows.results.length) return;
-  await db()
-    .prepare(`DELETE FROM images WHERE post_id IN (${marks})`)
-    .bind(...postIds)
-    .run();
-  await bucket().delete(rows.results.map((row) => row.key));
+  // D1 takes at most 100 bound values per query, and a withdrawing member can have more posts than that.
+  for (let i = 0; i < postIds.length; i += 90) {
+    const part = postIds.slice(i, i + 90);
+    const gone = await db()
+      .prepare(`DELETE FROM images WHERE post_id IN (${part.map(() => '?').join(',')}) RETURNING key`)
+      .bind(...part)
+      .all<{ key: string }>();
+    if (gone.results.length) await bucket().delete(gone.results.map((row) => row.key));
+  }
 }

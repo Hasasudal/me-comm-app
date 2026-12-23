@@ -26,6 +26,10 @@ export type FirebaseIdentity = {
   emailVerified: boolean;
   authTime: number;
 };
+const RECENT_AUTH_SECONDS = 5 * 60;
+/** Whether the password was typed just now, rather than a sign-in left on this browser being reused. */
+export const recentlyAuthenticated = (identity: FirebaseIdentity, now = Date.now()) =>
+  now / 1000 - identity.authTime <= RECENT_AUTH_SECONDS;
 // Same set as `visible` in lib/server.ts (which imports this file, so it cannot be imported back): C0 controls, DEL,
 // bidi overrides/isolates and zero-width marks would let a name spoof or hide text.
 const HIDDEN = /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;

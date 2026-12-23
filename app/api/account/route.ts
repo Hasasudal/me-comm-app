@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
-import { verifyFirebaseIdToken } from '../../../lib/firebase-token';
+import { recentlyAuthenticated, verifyFirebaseIdToken } from '../../../lib/firebase-token';
 import { expiredSessionCookie, requireMember, revokeMemberSessions } from '../../../lib/member-auth';
 import { db, handle, HttpError, input, json } from '../../../lib/server';
 import { deletePostImages, sweepUnattached } from '../../../lib/images';
@@ -12,7 +12,6 @@ const WITHDRAWN_ID = 'withdrawn';
 const WITHDRAWN_NAME = '탈퇴한 회원';
 const LAST_ADMIN = '마지막 관리자는 다른 회원에게 관리자 직책을 준 뒤 탈퇴할 수 있어요.';
 const REAUTH = '보안을 위해 비밀번호를 다시 확인해주세요.';
-const REAUTH_SECONDS = 5 * 60;
 
 export async function PATCH(request: Request) {
   return handle(async () => {
@@ -79,12 +78,12 @@ export async function DELETE(request: Request) {
     }
     if (dryRun) return json({ ok: true });
     // A stolen session cookie alone must not withdraw anyone: require a token from a password entry in the last
-    // REAUTH_SECONDS (the account page reauthenticates right before this call).
+    // few minutes (the account page reauthenticates right before this call).
     if (!idToken) throw new HttpError(403, REAUTH);
     const projectId = env.FIREBASE_PROJECT_ID?.trim();
     if (!projectId) throw new HttpError(503, '로그인 기능이 아직 준비되지 않았어요. 운영진에게 알려주세요.');
     const verified = await verifyFirebaseIdToken(idToken, { projectId });
-    if (verified.userId !== member.userId || Date.now() / 1000 - verified.authTime > REAUTH_SECONDS)
+    if (verified.userId !== member.userId || !recentlyAuthenticated(verified))
       throw new HttpError(403, REAUTH);
     // Re-checked inside every statement so a concurrent demotion cannot withdraw the last admin; the member's own
     // row still counts until the final DELETE, hence >=2.

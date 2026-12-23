@@ -61,7 +61,7 @@ export default function LoginForm() {
         }
         throw new Error(body.error || '로그인하지 못했어요. 잠시 후 다시 시도해주세요.');
       }
-      await applyNewsletterOptIn();
+      await applyNewsletterOptIn(inputEmail);
       window.location.assign(safeReturnTo(params.get('returnTo')));
     } catch (cause) {
       setError(firebaseMessage(cause));
