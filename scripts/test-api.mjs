@@ -704,7 +704,7 @@ try {
   assert.equal(
     (await request('/api/posts?q=%25', { cookie: admin })).data.posts.length,
     0,
-    'LIKE wildcards are escaped',
+    'wildcards match literally',
   );
   const byBody = await request(`/api/posts?q=${encodeURIComponent('본문 테스트')}`, { cookie: admin });
   assert.deepEqual(

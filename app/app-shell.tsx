@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { api, NETWORK_ERROR } from './api-client';
 import { confirmDialog } from './confirm-dialog';
+import { clearLocalData } from './local-data';
 import SiteNotice from './site-notice';
 import ThemeToggle from './theme-toggle';
 
@@ -364,6 +365,7 @@ export function AppShell({
         void logout();
       return;
     }
+    clearLocalData(); // before the slower Firebase step, in case the tab is closed meanwhile
     // Loaded on demand so every page's shell doesn't ship the Firebase SDK; a failure must not block leaving.
     await Promise.all([import('firebase/auth'), import('./firebase-client')])
       .then(async ([{ signOut }, { firebaseAuth }]) => signOut(await firebaseAuth()))

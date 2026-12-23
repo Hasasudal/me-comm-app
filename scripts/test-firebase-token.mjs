@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { verifyFirebaseIdToken } from '../lib/firebase-token.ts';
+import { recentlyAuthenticated, verifyFirebaseIdToken } from '../lib/firebase-token.ts';
 
 const encoder = new TextEncoder();
 const projectId = 'micom-test-project';
@@ -55,6 +55,9 @@ assert.deepEqual(identity, {
   emailVerified: true,
   authTime: now - 60,
 });
+
+assert.equal(recentlyAuthenticated(identity, now * 1000), true);
+assert.equal(recentlyAuthenticated(identity, (now + 600) * 1000), false, 'an old sign-in is not a password entry');
 
 await assert.rejects(() => verify(validClaims, attacker.privateKey), /인증/);
 await assert.rejects(() => verify({ ...validClaims, aud: 'other-project' }), /인증/);

@@ -38,7 +38,7 @@ export default function SignupForm() {
       rememberVerifyEmail(email);
       // The account row is created at the first sign-in, so the choice waits on this browser until then.
       try {
-        if (data.get('newsletter')) localStorage.setItem(NEWSLETTER_OPTIN_KEY, '1');
+        if (data.get('newsletter')) localStorage.setItem(NEWSLETTER_OPTIN_KEY, email);
         else localStorage.removeItem(NEWSLETTER_OPTIN_KEY);
       } catch {}
       window.location.assign('/verify-email');

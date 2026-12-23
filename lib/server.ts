@@ -242,9 +242,6 @@ export async function identity(request?: Request) {
   }
   return { admin: false, signedIn: false };
 }
-export function escapeLike(value: string) {
-  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
-}
 export const roles: Role[] = ['member', 'academic', 'council', 'admin'];
 export function isAdmin(member: Member) {
   return member.role === 'admin';

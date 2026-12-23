@@ -30,6 +30,7 @@ import {
 import { statusLabels } from './annotated-article';
 import ReviewWorkspace from './admin/review-workspace';
 import { api, type ApiError } from './api-client';
+import { maySaveLocalData } from './local-data';
 import { confirmDialog, promptDialog } from './confirm-dialog';
 import {
   AppShell,
@@ -293,7 +294,7 @@ export default function Community({ category = 'all', admin = false }: { categor
 
   function persistList() {
     const { posts, nextCursor, loading } = snapshot.current;
-    if (loading || !posts.length) return;
+    if (loading || !posts.length || !maySaveLocalData()) return;
     session.set(listKey(), JSON.stringify({ at: Date.now(), posts, nextCursor, y: window.scrollY }));
   }
   function restoreList() {

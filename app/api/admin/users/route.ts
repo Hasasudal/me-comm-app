@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { db, escapeLike, handle, json, requireAdmin } from '../../../../lib/server';
+import { db, handle, json, requireAdmin } from '../../../../lib/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,22 +33,21 @@ export async function GET(request: Request) {
       .max(50)
       .catch(20)
       .parse(url.searchParams.get('limit') || '20');
-    const pattern = `%${escapeLike(query)}%`,
-      offset = (page - 1) * limit;
+    const offset = (page - 1) * limit;
     // 'unverified' = active members whose address no verified sign-in ever vouched for.
     const unverified = status === 'unverified',
       state = unverified ? 'active' : status;
-    const where = `(?='all' OR status=?) AND (?=0 OR email_verified_at IS NULL) AND (?='all' OR role=?) AND (?='' OR lower(email) LIKE lower(?) ESCAPE '\\' OR lower(display_name) LIKE lower(?) ESCAPE '\\')`;
+    const where = `(?='all' OR status=?) AND (?=0 OR email_verified_at IS NULL) AND (?='all' OR role=?) AND (?='' OR instr(lower(email),lower(?)) OR instr(lower(display_name),lower(?)))`;
     const [rows, total] = await Promise.all([
       db()
         .prepare(
           `SELECT id,email,display_name,status,role,suspended_at,created_at,updated_at,email_verified_at IS NOT NULL AS email_verified FROM users WHERE ${where} ORDER BY (status='pending') DESC, (role<>'member') DESC, created_at DESC LIMIT ? OFFSET ?`,
         )
-        .bind(state, state, +unverified, role, role, query, pattern, pattern, limit, offset)
+        .bind(state, state, +unverified, role, role, query, query, query, limit, offset)
         .all(),
       db()
         .prepare(`SELECT COUNT(*) AS count FROM users WHERE ${where}`)
-        .bind(state, state, +unverified, role, role, query, pattern, pattern)
+        .bind(state, state, +unverified, role, role, query, query, query)
         .first<{ count: number }>(),
     ]);
     return json({ users: rows.results.map((row) => ({ ...row, email_verified: !!row.email_verified })), page, limit, total: total?.count || 0 });

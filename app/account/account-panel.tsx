@@ -14,6 +14,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../api-client';
 import { confirmDialog } from '../confirm-dialog';
 import { firebaseAuth } from '../firebase-client';
+import { clearLocalData } from '../local-data';
 import { firebaseMessage, isSchoolEmail, normalizeSchoolEmail } from '../auth/firebase-errors';
 
 type Session = { signedIn: boolean; email?: string; displayName?: string; newsletter?: boolean; emailVerified?: boolean };
@@ -150,6 +151,7 @@ export default function AccountPanel() {
     setNotice('');
     try {
       await api('/api/auth/session', { all: true }, 'DELETE');
+      clearLocalData();
       await signOut(await firebaseAuth()).catch(() => {});
       try {
         sessionStorage.setItem('micom:flash', '모든 기기에서 로그아웃했어요.');
@@ -181,6 +183,7 @@ export default function AccountPanel() {
       // The server checks this token's auth_time to confirm the password was just entered.
       const idToken = await user.getIdToken(true);
       await api('/api/account', { confirm, idToken }, 'DELETE');
+      clearLocalData();
       let note = '탈퇴 처리됐어요.';
       try {
         await deleteUser(user);
