@@ -130,14 +130,14 @@ export default function AccountPanel() {
         url: `${window.location.origin}/login`,
         handleCodeInApp: false,
       });
-      setNotice('비밀번호 재설정 메일을 보냈어요. 메일함을 확인해주세요.');
+      setNotice('비밀번호 재설정 메일을 보냈어요. 비밀번호를 바꾼 뒤 새 비밀번호로 로그인해야 다른 기기의 로그인이 끊겨요.');
     } catch (cause) {
       setError(firebaseMessage(cause));
     } finally {
       setBusy(false);
     }
   }
-  // Firebase password resets do not end D1 sessions, so members can end every device's session themselves.
+  // A password reset ends old sessions only at the next sign-in, so members can also end them all here right away.
   async function signOutEverywhere() {
     if (
       !(await confirmDialog('이 기기를 포함한 모든 기기에서 로그아웃돼요. 계속할까요?', {
@@ -296,7 +296,7 @@ export default function AccountPanel() {
       </section>
       <section className="account-section">
         <h2>로그인 세션</h2>
-        <p>비밀번호를 바꿨거나 다른 기기에 로그인이 남아 있다면 모든 기기에서 로그아웃해주세요.</p>
+        <p>다른 기기에 로그인이 남아 있다면 모든 기기에서 로그아웃해주세요.</p>
         <button className="secondary full" type="button" disabled={busy} onClick={() => void signOutEverywhere()}>
           모든 기기에서 로그아웃
         </button>

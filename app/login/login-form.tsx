@@ -4,7 +4,7 @@ import { sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPasswo
 import { useSearchParams } from 'next/navigation';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { applyNewsletterOptIn } from './newsletter-optin';
-import { firebaseAuth, safeReturnTo } from '../firebase-client';
+import { firebaseAuth, passwordChangedAt, safeReturnTo } from '../firebase-client';
 import { firebaseMessage, isSchoolEmail, MAIL_SENDER, normalizeSchoolEmail } from '../auth/firebase-errors';
 
 export default function LoginForm() {
@@ -48,7 +48,7 @@ export default function LoginForm() {
       const response = await fetch('/api/auth/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
+        body: JSON.stringify({ idToken, passwordChangedAt: await passwordChangedAt(auth, idToken) }),
       }).catch(() => {
         throw new TypeError('network');
       });

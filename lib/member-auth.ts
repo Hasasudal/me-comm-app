@@ -108,7 +108,7 @@ export async function purgeExpiredRecords(now = Date.now()) {
     db().prepare('DELETE FROM member_audit WHERE created_at<?').bind(now - AUDIT_YEARS * 365 * 86400000),
   ]);
 }
-export async function issueMemberSession(identity: Identity, request?: Request) {
+export async function issueMemberSession(identity: Identity, request?: Request, passwordChangedAt?: number) {
   if (!identity.emailVerified)
     await db()
       .prepare("DELETE FROM users WHERE status='pending' AND created_at<?")
@@ -166,6 +166,14 @@ export async function issueMemberSession(identity: Identity, request?: Request) 
     // The mailbox is proven for the first time: sessions opened before (maybe by whoever typed it) all end.
     ...(identity.emailVerified && current && current.email_verified_at === null
       ? [db().prepare('DELETE FROM sessions WHERE user_id=?').bind(identity.userId)]
+      : []),
+    // A password reset happens at Firebase and does not touch D1, so sessions opened with the old password end here.
+    ...(passwordChangedAt
+      ? [
+          db()
+            .prepare('DELETE FROM sessions WHERE user_id=? AND created_at<?')
+            .bind(identity.userId, passwordChangedAt),
+        ]
       : []),
     // Signing in again on this browser replaces its old session instead of leaving it orphaned.
     ...(previous

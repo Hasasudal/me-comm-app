@@ -26,6 +26,12 @@ signIn('b', 'b@ks.ac.kr', true, 500);
 assert.equal(verifiedAt('b'), 500, 'verifying later stamps an approved member');
 signIn('p', 'p@ks.ac.kr', true, 600);
 assert.equal(verifiedAt('p'), 600, 'verifying a pending sign-up stamps it');
+// A sign-in after a password reset ends the sessions opened before it, for that member only.
+const prune = source.match(/'(DELETE FROM sessions WHERE user_id=\? AND created_at<\?)'/)?.[1];
+assert.ok(prune, 'password-change SQL found');
+mem.exec("CREATE TABLE sessions (token_hash text, user_id text, created_at integer); INSERT INTO sessions VALUES ('old','a',100), ('new','a',300), ('other','b',100)");
+mem.prepare(prune).run('a', 200.5);
+assert.deepEqual(mem.prepare('SELECT token_hash t FROM sessions ORDER BY t').all().map((row) => row.t), ['new', 'other']);
 // The newsletter is opt-in: a new member and an approved pending sign-up both stay unsubscribed.
 const subscribed = (id) => mem.prepare('SELECT newsletter n FROM users WHERE id=?').get(id).n;
 assert.equal(subscribed('a'), 0, 'new member starts unsubscribed');

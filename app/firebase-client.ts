@@ -32,6 +32,32 @@ export function firebaseAuth() {
   return authPromise;
 }
 
+// When the password last changed (ms); the SDK does not expose it. Undefined on any failure: every sign-in asks again,
+// and a lookup problem must not lock members out.
+export async function passwordChangedAt(auth: Auth, idToken: string): Promise<number | undefined> {
+  // Not AbortSignal.timeout(): older phones lack it, and the check would be skipped there every time.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 5000);
+  try {
+    const response = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(auth.config.apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+        signal: abort.signal,
+      },
+    );
+    const data = (await response.json()) as { users?: { passwordUpdatedAt?: unknown }[] };
+    const value = Number(data.users?.[0]?.passwordUpdatedAt);
+    return Number.isFinite(value) && value > 0 ? value : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Only same-site paths. Browsers read "\" as "/" and drop tab/CR/LF, so "/\host" and "/\t/host" would leave the site:
 // refuse control characters and backslashes outright, then let URL parsing decide whether the origin stays ours.
 // Parsing also folds dot segments, so "/.//host" comes out as "//host": the resulting path is checked again.
