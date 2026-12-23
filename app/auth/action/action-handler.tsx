@@ -108,7 +108,7 @@ export default function ActionHandler({
         </strong>
         <p>이제 학교 이메일로 로그인할 수 있어요.</p>
         {mode === 'resetPassword' && (
-          <p>다른 기기에 로그인이 남아 있다면 계정 설정에서 ‘모든 기기에서 로그아웃’을 눌러주세요.</p>
+          <p>새 비밀번호로 한 번 로그인하면 다른 기기의 로그인은 모두 끊겨요.</p>
         )}
         <a className="primary full" href={destination}>
           {destination === '/login' ? '로그인하러 가기' : '계속하기'}
