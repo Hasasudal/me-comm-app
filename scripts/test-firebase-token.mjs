@@ -92,6 +92,12 @@ assert.equal(
   'a name made only of hidden characters falls back to the mail ID',
 );
 
+assert.equal(
+  (await verify({ ...validClaims, name: '\u3164\u2800\u00AD' })).displayName,
+  'student',
+  'a name of blank-looking characters falls back to the mail ID',
+);
+
 // Unknown kids force at most one JWKS refetch a minute.
 let fetches = 0;
 const realFetch = globalThis.fetch;

@@ -49,16 +49,17 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Pages always revalidate, so a phone that kept an old tab open picks up a new release on reload.
+        // no-store, not no-cache: browsers then drop the page after a sign-out, so Back on a shared computer cannot
+        // bring up the previous member's inquiries or member list. Reloads also pick up a new release.
         // Hashed chunks under /_next keep their long immutable cache; API routes set their own no-store.
         source: '/:page(|board|inquiry|complaint|news|clubs|contests|login|signup|verify-email|account|admin|help|privacy|sisa)',
-        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+        headers: [{ key: 'Cache-Control', value: 'no-store' }],
       },
-      { source: '/sisa/:id', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
-      { source: '/posts/:id', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
-      { source: '/admin/members', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
-      { source: '/auth/action', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
-      { source: '/newsletter/unsubscribe', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+      { source: '/sisa/:id', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      { source: '/posts/:id', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      { source: '/admin/members', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      { source: '/auth/action', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      { source: '/newsletter/unsubscribe', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
     ];
   },
 };

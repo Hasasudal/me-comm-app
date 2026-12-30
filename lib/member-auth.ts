@@ -90,7 +90,7 @@ export async function requireMember(request: Request) {
   return member;
 }
 
-type Identity = { userId: string; email: string; displayName: string; emailVerified: boolean };
+type Identity = { userId: string; email: string; displayName: string; emailVerified: boolean; authTime: number };
 const PENDING_MESSAGE =
   '학교 이메일 인증이 안 된 계정이라 운영진 승인을 기다리고 있어요. 승인되면 다시 로그인해주세요. 인증 메일의 링크를 눌러도 바로 이용할 수 있어요. 며칠이 지나도 승인되지 않으면 학과 사무실에 문의해주세요.';
 
@@ -168,11 +168,12 @@ export async function issueMemberSession(identity: Identity, request?: Request, 
       ? [db().prepare('DELETE FROM sessions WHERE user_id=?').bind(identity.userId)]
       : []),
     // A password reset happens at Firebase and does not touch D1, so sessions opened with the old password end here.
+    // Whole seconds, like authTime: a sign-in in the same second as the reset must not count as older.
     ...(passwordChangedAt
       ? [
           db()
             .prepare('DELETE FROM sessions WHERE user_id=? AND created_at<?')
-            .bind(identity.userId, passwordChangedAt),
+            .bind(identity.userId, Math.floor(passwordChangedAt / 1000) * 1000),
         ]
       : []),
     // Signing in again on this browser replaces its old session instead of leaving it orphaned.
@@ -196,9 +197,10 @@ export async function issueMemberSession(identity: Identity, request?: Request, 
         'DELETE FROM sessions WHERE user_id=? AND token_hash NOT IN (SELECT token_hash FROM sessions WHERE user_id=? ORDER BY created_at DESC LIMIT ?)',
       )
       .bind(identity.userId, identity.userId, MAX_SESSIONS - 1),
+    // Dated by the password entry, so a token got with the old password just before a reset still counts as old.
     db()
       .prepare('INSERT INTO sessions (token_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)')
-      .bind(tokenHash, identity.userId, now, expiresAt),
+      .bind(tokenHash, identity.userId, Math.min(now, identity.authTime * 1000), expiresAt),
   ]);
   return { token, expiresAt };
 }
