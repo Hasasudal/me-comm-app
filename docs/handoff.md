@@ -105,7 +105,7 @@ node scripts/test-api.mjs    # 통합 테스트 (dev 서버가 떠 있어야 함
 
 - **D1은 빈 batch를 거부**합니다. `db().batch([])`가 되지 않도록 항상 길이를 확인하세요(사진 없는 글 저장 오류의 원인이었습니다).
 - **vinext의 `headers()` source는 중첩 괄호를 지원하지 않습니다.** 부정 lookahead 패턴은 조용히 아무 경로와도 매칭되지 않습니다.
-  현재 페이지 경로를 나열해 `Cache-Control: no-cache`를 주고 있으니, 페이지를 추가하면 `next.config.ts`도 갱신하세요.
+  현재 페이지 경로를 나열해 `Cache-Control: no-store`(로그아웃 뒤 ‘뒤로 가기’로 앞사람 화면이 보이지 않게)를 주고 있으니, 페이지를 추가하면 `next.config.ts`도 갱신하세요.
 - **`npm test`는 테스트 파일을 `package.json`에 하나씩 나열**합니다. `tests/`에 새 파일을 만들면 거기에도 추가해야 실행됩니다.
   통합 테스트(`scripts/test-*.mjs`)는 CI에서 돌지 않으니 PR 전에 직접 돌리세요.
 - **아이폰 노치·하단 막대**: `app/layout.tsx`가 `viewport-fit=cover`로 화면을 끝까지 쓰고, `globals.css`의 `--safe-top/right/bottom/left`

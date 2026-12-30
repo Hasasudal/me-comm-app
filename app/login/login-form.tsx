@@ -4,6 +4,7 @@ import { sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPasswo
 import { useSearchParams } from 'next/navigation';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { applyNewsletterOptIn } from './newsletter-optin';
+import { claimLocalData } from '../local-data';
 import { firebaseAuth, passwordChangedAt, safeReturnTo } from '../firebase-client';
 import { firebaseMessage, isSchoolEmail, MAIL_SENDER, normalizeSchoolEmail } from '../auth/firebase-errors';
 
@@ -62,6 +63,7 @@ export default function LoginForm() {
         throw new Error(body.error || '로그인하지 못했어요. 잠시 후 다시 시도해주세요.');
       }
       await applyNewsletterOptIn(inputEmail);
+      claimLocalData(credential.user.uid); // after the opt-in, which it would clear
       window.location.assign(safeReturnTo(params.get('returnTo')));
     } catch (cause) {
       setError(firebaseMessage(cause));

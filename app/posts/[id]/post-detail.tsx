@@ -18,6 +18,7 @@ import { AnnotatedArticle, statusLabels } from '../../annotated-article';
 import type { Review } from '../../../lib/annotations';
 import { api } from '../../api-client';
 import { confirmDialog } from '../../confirm-dialog';
+import { maySaveLocalData } from '../../local-data';
 import { AppShell, boardLabels, boardPaths, deskStatus, loadSession, type ShellIdentity } from '../../app-shell';
 import Comments from './comments';
 import { WriterTag, type Writer } from '../../writer-tag';
@@ -116,6 +117,20 @@ export default function PostDetail({ id }: { id: string }) {
   useEffect(() => {
     if (post) document.title = `${post.title} | 미컴 라운지`;
   }, [post]);
+  // Pages are no-store, so Back reloads them: ask before leaving with an unsent comment or edit. Not after a sign-out.
+  useEffect(() => {
+    const plain = (text: string) => text.replace(/\r\n?/g, '\n');
+    const warn = (event: BeforeUnloadEvent) => {
+      const typed = [...document.querySelectorAll('textarea')].some(
+        (box) => plain(box.value) !== plain(box.dataset.saved ?? box.defaultValue),
+      );
+      if (!typed || !maySaveLocalData()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
   async function edit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!post) return;

@@ -174,7 +174,12 @@ export default function Community({ category = 'all', admin = false }: { categor
   const draftTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastDraftKey = useRef('');
   const restored = useRef(false);
-  const snapshot = useRef({ posts: [] as Post[], nextCursor: null as string | null, loading: true });
+  const snapshot = useRef({
+    posts: [] as Post[],
+    nextCursor: null as string | null,
+    loading: true,
+    userId: undefined as string | undefined,
+  });
   const [draftCategory, setDraftCategory] = useState<WritableBoard>(category === 'all' ? 'board' : category);
   const dialog = useRef<HTMLDialogElement>(null);
   const loadId = useRef(0);
@@ -238,12 +243,12 @@ export default function Community({ category = 'all', admin = false }: { categor
     const timer = setTimeout(() => {
       if (!restored.current) {
         restored.current = true;
-        if (restoreList()) return;
+        if (restoreList(identity.userId)) return;
       }
       void load();
     }, 0);
     return () => clearTimeout(timer);
-  }, [admin, identity.loaded, identity.signedIn, load]);
+  }, [admin, identity.loaded, identity.signedIn, identity.userId, load]);
   // Search runs on the server once typing pauses.
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -255,8 +260,8 @@ export default function Community({ category = 'all', admin = false }: { categor
   }, [query]);
   // Keep the loaded list, cursor and scroll position so coming back from a post lands where the member left.
   useEffect(() => {
-    snapshot.current = { posts, nextCursor, loading };
-  }, [posts, nextCursor, loading]);
+    snapshot.current = { posts, nextCursor, loading, userId: identity.userId };
+  }, [posts, nextCursor, loading, identity.userId]);
   useEffect(() => {
     window.addEventListener('pagehide', persistList);
     return () => window.removeEventListener('pagehide', persistList);
@@ -293,16 +298,18 @@ export default function Community({ category = 'all', admin = false }: { categor
   }, [creating]);
 
   function persistList() {
-    const { posts, nextCursor, loading } = snapshot.current;
+    const { posts, nextCursor, loading, userId } = snapshot.current;
     if (loading || !posts.length || !maySaveLocalData()) return;
-    session.set(listKey(), JSON.stringify({ at: Date.now(), posts, nextCursor, y: window.scrollY }));
+    session.set(listKey(), JSON.stringify({ at: Date.now(), userId, posts, nextCursor, y: window.scrollY }));
   }
-  function restoreList() {
+  function restoreList(userId?: string) {
     const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     if (nav?.type !== 'back_forward') return false;
     try {
       const saved = JSON.parse(session.get(listKey()) || 'null');
-      if (!saved || Date.now() - saved.at > 30 * 60 * 1000 || !Array.isArray(saved.posts)) return false;
+      // Another member may have signed in from a different tab, whose clean-up cannot reach this one.
+      if (!saved || saved.userId !== userId) return false;
+      if (Date.now() - saved.at > 30 * 60 * 1000 || !Array.isArray(saved.posts)) return false;
       setPosts(saved.posts);
       setNextCursor(saved.nextCursor ?? null);
       setLoading(false);

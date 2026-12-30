@@ -241,6 +241,7 @@ export default function Comments({
                     rows={3}
                     aria-label="댓글 수정"
                     value={editing.text}
+                    data-saved={comment.content}
                     onChange={(e) => setEditing({ id: comment.id, text: e.target.value })}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') void cancelEdit(comment);

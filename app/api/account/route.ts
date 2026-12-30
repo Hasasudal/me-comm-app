@@ -118,9 +118,15 @@ export async function DELETE(request: Request) {
       db()
         .prepare(`UPDATE card_news SET author_id=?,author_name=? WHERE author_id=?${guard}`)
         .bind(WITHDRAWN_ID, WITHDRAWN_NAME, member.userId),
+      ...['created_by', 'started_by', 'scheduled_by'].map((column) =>
+        db()
+          .prepare(`UPDATE newsletters SET ${column}_name=? WHERE ${column}=?${guard}`)
+          .bind(WITHDRAWN_NAME, member.userId),
+      ),
+      // Keep this last: its change count tells whether the guard let the withdrawal through.
       db().prepare(`DELETE FROM users WHERE id=?${guard}`).bind(member.userId),
     ]);
-    if (!results[9].meta.changes) throw new HttpError(409, LAST_ADMIN);
+    if (!results[results.length - 1].meta.changes) throw new HttpError(409, LAST_ADMIN);
     // Photos go only once the batch went through (a rejected batch keeps the posts, so it must keep their photos);
     // image rows are keyed by post id and owner, which the batch leaves in place.
     await deletePostImages(doomed.results.map((row) => row.id));
